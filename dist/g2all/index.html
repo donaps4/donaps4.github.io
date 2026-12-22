@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>MARADONA PS4 HOST | GoldHEN</title>
+<style>
+*{box-sizing:border-box}
+html{min-height:100%;background:#05070d;color:#f4f6fb;text-align:center;overflow-x:hidden}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:22px 16px;font-family:"Segoe UI",Arial,"Noto Sans",sans-serif;background:linear-gradient(135deg,rgba(3,5,14,.91),rgba(5,8,22,.78) 48%,rgba(18,2,10,.88)),url("../maradona-ps4-hero.jpg") center center/cover fixed;background-color:#05070d}
+.card{width:92%;max-width:1040px;background:linear-gradient(145deg,rgba(7,11,25,.94),rgba(10,8,19,.92));border:1px solid rgba(40,112,255,.48);border-top:3px solid #ed1734;border-radius:20px;padding:clamp(22px,4vw,42px) clamp(18px,4vw,42px) 26px;box-shadow:0 20px 70px rgba(0,0,0,.62),0 0 30px rgba(0,78,255,.13);position:relative}
+.card:before{content:"";position:absolute;left:8%;right:8%;top:-3px;height:3px;border-radius:3px;background:linear-gradient(90deg,#ed1734,#075cff,#ed1734)}
+.brand{letter-spacing:.2em;font-size:clamp(11px,1.5vw,14px);font-weight:700;color:#75aaff;text-transform:uppercase;margin-bottom:10px}
+h1.title{font-size:clamp(27px,4.4vw,42px);letter-spacing:.035em;margin:0 0 7px;color:#fff;text-shadow:0 2px 18px rgba(0,80,255,.25)}
+.sub{font-size:clamp(13px,1.8vw,17px);color:#c1cbe0;margin:0 0 20px}
+.chip{display:inline-block;margin:0 5px 22px;font-size:12px;color:#e6efff;background:rgba(14,51,119,.48);border:1px solid rgba(90,151,255,.5);border-radius:999px;padding:7px 15px}
+h1#msgs{font-size:clamp(18px,2.5vw,24px);font-weight:600;line-height:1.55;min-height:90px;margin:0 0 22px;padding:18px 12px;color:#f5f8ff;word-wrap:break-word;background:rgba(2,6,17,.55);border:1px solid rgba(93,132,201,.22);border-radius:12px}
+.rule{height:1px;border:0;margin:0 0 15px;background:linear-gradient(90deg,transparent,rgba(90,139,255,.5),transparent)}
+.fw{font-size:clamp(11px,1.5vw,14px);color:#b7c8e5;line-height:1.8;margin:0 0 16px}
+.credits{font-size:12px;color:#aebbd0;line-height:1.9;margin:0}
+.credits a{color:#ff5369;text-decoration:none}
+@media(max-width:600px){body{padding:12px 9px;background-attachment:scroll}.card{width:100%;border-radius:14px;padding:22px 14px 18px}.brand{letter-spacing:.12em}.chip{margin-bottom:14px}h1#msgs{min-height:82px;margin-bottom:16px}.fw{margin-bottom:12px}}
+</style>
+</head>
+<body>
+<script>
+var uaFull = navigator.userAgent;
+var match = uaFull.match(/PlayStation 4[ /]([\d.]+)/i);
+var isPS4 = match !== null;
+var fwVersion = isPS4 ? match[1] : "Unknown";
+var fwNum = parseFloat(fwVersion);
+
+function onScriptError() {
+    msgs.innerHTML = "Content not Found! - Clear Browser Data and Re-Install Cache ...";
+}
+
+var hostStarted = false;
+var cacheWaiting = false;
+var autoReloading = false;
+
+/* Bump the matching manifest's revision line in the same edit as any cached
+   file. AppCache only refreshes when the manifest bytes change; the launcher
+   compares these baked revisions with the online manifest and, when they
+   differ (or when AppCache says updateready), reloads itself automatically
+   instead of waiting for the user to close and re-open the browser. */
+var MANIFEST_REV = { "505": 10, "700": 10, "900": 10, "css": 10, "slopkit": 18 };
+
+function manifestInfo(fw) {
+    if (fw == 5.05 || fw == 5.07) return { key: "505", name: "505.manifest", rev: MANIFEST_REV["505"] };
+    if (fw >= 7.00 && fw <= 8.52) return { key: "700", name: "700.manifest", rev: MANIFEST_REV["700"] };
+    if (fw >= 9.00 && fw <= 9.60) return { key: "900", name: "900.manifest", rev: MANIFEST_REV["900"] };
+    if (fw >= 10.00 && fw <= 11.02) return { key: "css", name: "css.manifest", rev: MANIFEST_REV["css"] };
+    if (fw >= 11.50 && fw <= 14.04 && fw != 14.03) return { key: "slopkit", name: "slopkit.manifest", rev: MANIFEST_REV["slopkit"] };
+    return null;
+}
+
+/* Show the reason and reload this page from the (now updated) AppCache. */
+function autoReload(msg) {
+    if (autoReloading) return;
+    autoReloading = true;
+    try { msgs.textContent = msg; } catch (eMsg) { }
+    setTimeout(function () {
+        try { window.location.reload(); }
+        catch (eReload) { try { window.location.href = location.href; } catch (eHref) { } }
+    }, 600);
+}
+
+/* Poll while the browser downloads a newer manifest; reload when it is ready. */
+function watchForUpdate(cache) {
+    if (typeof setInterval !== "function") return;
+    var ticks = 0;
+    var timer = setInterval(function () {
+        ticks++;
+        if (autoReloading) { clearInterval(timer); return; }
+        if (cache.status === 4) {
+            clearInterval(timer);
+            autoReload("Cache Updated. Loading New Version...");
+            return;
+        }
+        if (cache.status === 1 || cache.status === 2 || cache.status === 3) {
+            if (ticks < 30) return;
+        }
+        clearInterval(timer);
+        if (cache.status === 1) autoReload("Updating To The New Version...");
+    }, 1000);
+}
+function startHost() {
+if (hostStarted) return;
+if (!isPS4) {
+    msgs.innerHTML = "Open this host in the PS4 browser.<br>Supported firmware: 5.05, 5.07, 7.00-8.52, 9.00-9.60, 10.00-11.02, 11.50-12.02, 12.50-13.00, 13.02-13.52, 14.00, 14.02, 14.04. Payload: GoldHEN v2.4b19";
+} else {
+    var supported = fwNum == 5.05 || fwNum == 5.07 ||
+        (fwNum >= 7.00 && fwNum <= 8.52) || (fwNum >= 9.00 && fwNum <= 9.60) ||
+        (fwNum >= 10.00 && fwNum <= 11.02) || (fwNum >= 11.50 && fwNum <= 12.02) ||
+        (fwNum >= 12.50 && fwNum <= 13.00) || (fwNum >= 13.02 && fwNum <= 14.04 && fwNum != 14.03);
+    if (!supported) {
+        msgs.textContent = "Unsupported Firmware: " + fwVersion;
+        return;
+    }
+    var cache = window.applicationCache;
+    if (!cache || typeof cache.status !== "number") {
+        msgs.textContent = "Offline cache is unavailable. Open this host in the PS4 browser.";
+        return;
+    }
+    /* Listeners are attached even when the cache is already idle: a console
+       holding an older cache checks the manifest in the background after
+       navigation, and the updateready event reloads straight into the new
+       version. No manual close-and-reopen step. */
+    if (!cacheWaiting) {
+        cacheWaiting = true;
+        cache.addEventListener("noupdate", function () { if (!hostStarted) startHost(); }, false);
+        cache.addEventListener("cached", function () {
+            autoReload("Cache Installed Successfully. Loading New Version...");
+        }, false);
+        cache.addEventListener("updateready", function () {
+            autoReload("Cache Updated. Loading New Version...");
+        }, false);
+        cache.addEventListener("error", function () {
+            // An offline update check may fail while a complete cache stays usable.
+            if (cache.status === 1) { if (!hostStarted) startHost(); }
+            else msgs.textContent = "Cache check failed. Close And Re-Open Your Browser.";
+        }, false);
+        cache.addEventListener("obsolete", function () {
+            msgs.textContent = "Offline cache is obsolete. Clear Browser Data and Re-Install Cache.";
+        }, false);
+    }
+    if (cache.status === 2 || cache.status === 3) {
+        msgs.textContent = "Checking or updating offline cache... Please Wait";
+        return;
+    }
+    if (cache.status === 4) {
+        autoReload("Cache Updated. Loading New Version...");
+        return;
+    }
+    if (cache.status !== 0 && cache.status !== 1) {
+        msgs.textContent = "Offline cache is unavailable or obsolete. Clear Browser Data and Re-Install Cache.";
+        return;
+    }
+    hostStarted = true;
+    if (window.applicationCache.status == '0') {
+        if (fwNum == 5.05 || fwNum == 5.07) {
+            window.location.replace("cache505.html");
+        } else if (fwNum >= 7.00 && fwNum <= 8.52) {
+            window.location.replace("cache700.html");
+        } else if (fwNum >= 9.00 && fwNum <= 9.60) {
+            window.location.replace("cache900.html");
+        } else if (fwNum >= 10.00 && fwNum <= 11.02) {
+            window.location.replace("cachecss.html");
+        } else if (fwNum >= 11.50 && fwNum <= 14.04 && fwNum != 14.03) {
+            window.location.replace("cacheslopkit.html");
+        } else {
+            document.addEventListener("DOMContentLoaded", () => {
+                msgs.innerHTML = 'Unsupported Firmware: <span style="color: red;">' + fwVersion + '</span>';
+            });
+        }
+    } else {
+        var finishStart = function () {
+        if (fwNum == 5.05 || fwNum == 5.07) {
+            var script = document.createElement('script');
+            script.src = "505/exploit.js";
+            script.onerror = onScriptError;
+            document.head.appendChild(script);
+        }
+        else if (fwNum >= 7.00 && fwNum <= 8.52) {
+            var script = document.createElement('script');
+            script.type = 'module';
+            script.src = "700/alert.js";
+            script.onerror = onScriptError;
+            document.head.appendChild(script);
+        }
+        else if (fwNum >= 9.00 && fwNum <= 9.60) {
+            var script = document.createElement('script');
+            script.type = 'module';
+            script.src = "900/alert.js";
+            script.onerror = onScriptError;
+            document.head.appendChild(script);
+        }
+        else if (fwNum >= 10.00 && fwNum <= 11.02) {
+            var script = document.createElement('script');
+            script.src = "css/main.js";
+            script.onerror = onScriptError;
+            script.onload = function () {
+                setTimeout(function () {
+                    doJb();
+                }, 500);
+            };
+            document.head.appendChild(script);
+        }
+        else if (fwNum >= 11.50 && fwNum <= 12.02) {
+            var consoleDirty = null;
+            try { consoleDirty = sessionStorage.getItem("goldhen-console-dirty"); } catch (eStore) { }
+            if (consoleDirty) {
+                msgs.innerHTML = "The last attempt left the console in an unsafe state. "
+                    + "<span style=\"color: red;\">Power the PS4 off, then back on</span>, "
+                    + "and re-open the browser.";
+                return;
+            }
+            var consoleLoaded = null;
+            try { consoleLoaded = sessionStorage.getItem("goldhen-loaded"); } catch (eStore2) { }
+            if (consoleLoaded) {
+                msgs.innerHTML = "GoldHEN is already loaded. Close the browser and use the console - "
+                    + "power the PS4 off and on to load it again.";
+                return;
+            }
+            var script = document.createElement('script');
+            script.type = 'module';
+            script.src = "slopkit/chain_lapse.js";
+            script.onerror = onScriptError;
+            document.head.appendChild(script);
+        }
+        else if (fwNum >= 12.50 && fwNum <= 13.00) {
+            var script = document.createElement('script');
+            script.type = 'module';
+            script.src = "slopkit/chain_poops.js";
+            script.onerror = onScriptError;
+            document.head.appendChild(script);
+        }
+        else if (fwNum >= 13.02 && fwNum <= 14.04 && fwNum != 14.03) {
+            /* FW 14.04 uses the afunix chain cloned from the mansoor0x p1 host.
+               Its core.js reads `slots` when the module is imported and the chain
+               expects h1=1, repl=1, verbose=1, slots=5000000, primattempts=3
+               (saudid0s/1404hen). Inject them before the module loads, staying in
+               the hash when there is no search string so AppCache still matches. */
+            if (fwNum === 14.04) {
+                /* A failed 14.04 attempt after the kernel stage ran leaves the
+                   kernel patched. Re-running on top of it is what used to
+                   risk a bad write, so ask for a power cycle first. */
+                var dirty1404 = null;
+                try { dirty1404 = sessionStorage.getItem("goldhen-console-dirty"); } catch (eS14) { }
+                if (dirty1404) {
+                    msgs.innerHTML = "The last 14.04 attempt left the kernel patched. "
+                        + "<span style=\"color: red;\">Power the PS4 off, then back on</span>, "
+                        + "and re-open the browser.";
+                    return;
+                }
+                var rawQ = location.search || location.hash.slice(1);
+                var pq = new URLSearchParams(rawQ);
+                var pl = pq.get("payload");
+                if (pl === "hen" || pl === "goldhen") window.selectedPayload = pl;
+                var q14 = new URLSearchParams(rawQ);
+                q14.delete("webhook");
+                q14.delete("webhook_ck");
+                if (!q14.has("h1")) q14.set("h1", "1");
+                if (!q14.has("repl")) q14.set("repl", "1");
+                if (!q14.has("verbose")) q14.set("verbose", "1");
+                if (!q14.has("slots")) q14.set("slots", "5000000");
+                if (!q14.has("primattempts")) q14.set("primattempts", "3");
+                var qs14 = q14.toString();
+                window.__gr1404Query = qs14;
+                try {
+                    history.replaceState(null, "", location.pathname + (location.search ? "?" : "#") + qs14);
+                } catch (e14) { window.__gr1404ReplaceErr = String((e14 && e14.message) || e14); }
+                if (!location.search && location.hash !== "#" + qs14) {
+                    try { location.hash = qs14; } catch (e15) {}
+                }
+            }
+            var script = document.createElement('script');
+            script.type = 'module';
+            script.src = "slopkit/jb.js?v=22";
+            script.onerror = onScriptError;
+            document.head.appendChild(script);
+        }
+        };
+        var minfo = manifestInfo(fwNum);
+        if (minfo && typeof fetch === "function") {
+            /* Online manifest revision vs the revision baked into this page.
+               If they differ, this page came from an older AppCache: do not
+               run the old chain, let the update finish and reload into it. */
+            msgs.textContent = "Checking for updates... Please Wait";
+            var entryStarted = false;
+            var go = function () {
+                if (entryStarted) return;
+                entryStarted = true;
+                finishStart();
+            };
+            try {
+                fetch(minfo.name + "?cb=" + Date.now()).then(function (r) {
+                    return r.ok ? r.text() : "";
+                }).then(function (t) {
+                    var m = /revision (\d+)/.exec(t || "");
+                    var onlineRev = m ? parseInt(m[1], 10) : null;
+                    if (onlineRev !== null && onlineRev !== minfo.rev) {
+                        var tries = 0;
+                        try { tries = parseInt(sessionStorage.getItem("goldhen-autoreload") || "0", 10) || 0; } catch (eSt) { }
+                        if (tries >= 2) { go(); return; }
+                        try { sessionStorage.setItem("goldhen-autoreload", String(tries + 1)); } catch (eSt2) { }
+                        msgs.textContent = "New version found. Updating cache... Please Wait";
+                        watchForUpdate(cache);
+                        return;
+                    }
+                    try { sessionStorage.removeItem("goldhen-autoreload"); } catch (eSt3) { }
+                    go();
+                }).catch(function () { go(); });
+            } catch (eChk) { go(); }
+        } else {
+            finishStart();
+        }
+    }
+}
+}
+// The status element must exist before any console script can run or report an error.
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", startHost, false);
+} else {
+    startHost();
+}
+</script>
+<div class="card">
+<div class="brand">MARADONA GAMING EXPERIENCE</div>
+<h1 class="title">MARADONA PS4 HOST</h1>
+<p class="sub">GoldHEN v2.4b19 · Firmware-aware host</p>
+<p class="fw">Supported firmware: 5.05, 5.07, 7.00-8.52, 9.00-9.60, 10.00-11.02, 11.50-12.02, 12.50-13.00, 13.02-13.52, 14.00, 14.02, 14.04 &middot; GoldHEN v2.4b19</p>
+<div><span class="chip">MARADONA EDITION</span><span class="chip">Host build 1.0.8</span><span class="chip" id="revchip" style="display:none;">Site revision</span></div>
+<h1 id="msgs">Loading GoldHEN v2.4b19... Please Wait</h1>
+<hr class="rule">
+<p class="credits">Special thanks to <a href="https://twitter.com/_AlAzif">@_AlAzif</a>, ChendoChap, <a href="https://x.com/Kameleonre_">@Kameleonre_</a>, SiSTR0 and Abc.<br>Original host by <a href="https://gamerhack.github.io/g2all/">GamerHack</a> - hosted by patnawa.</p>
+</div>
+
+<script>
+(function () {
+    var manifestName = (function () {
+        var name = null;
+        try {
+            if (typeof fwNum === "number" && typeof isPS4 !== "undefined" && isPS4) {
+                var info = manifestInfo(fwNum);
+                name = info ? info.name : null;
+            }
+        } catch (eFw) { }
+        return name;
+    })();
+    if (!manifestName) return;
+    try {
+        fetch(manifestName + "?cb=" + Date.now()).then(function (r) {
+            if (!r.ok) throw new Error("http " + r.status);
+            return r.text();
+        }).then(function (text) {
+            var m = text.match(/revision (\d+)/);
+            if (!m) return;
+            var chip = document.getElementById("revchip");
+            if (chip) {
+                chip.style.display = "inline-block";
+                chip.textContent = "Site revision " + m[1] + " (online)";
+            }
+        }).catch(function () { });
+    } catch (eRev) { }
+})();
+</script>
+</body>
+</html>
